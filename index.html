@@ -1,0 +1,1053 @@
+```html
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>METALOTO - Spor Toto Analiz & Formül Sistemi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS for Excel/CSV Import & Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar for clean UI */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        /* Smooth selection transitions */
+        .pick-btn { transition: all 0.15s ease-in-out; }
+        .pick-btn:active { transform: scale(0.96); }
+        
+        /* Percentage badge colors (High = Cyan, Mid = Amber, Low = Rose) */
+        .pct-high { background-color: rgba(14, 165, 233, 0.14); color: #0284c7; border-color: rgba(14, 165, 233, 0.35); }
+        .dark .pct-high { background-color: rgba(14, 165, 233, 0.2); color: #38bdf8; border-color: rgba(14, 165, 233, 0.4); }
+        .pct-high.selected { background-color: #0284c7; color: #ffffff; border-color: #0284c7; }
+        
+        .pct-mid { background-color: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.35); }
+        .dark .pct-mid { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+        .pct-mid.selected { background-color: #d97706; color: #ffffff; border-color: #d97706; }
+        
+        .pct-low { background-color: rgba(244, 63, 94, 0.14); color: #e11d48; border-color: rgba(244, 63, 94, 0.35); }
+        .dark .pct-low { background-color: rgba(244, 63, 94, 0.2); color: #fb7185; border-color: rgba(244, 63, 94, 0.4); }
+        .pct-low.selected { background-color: #e11d48; color: #ffffff; border-color: #e11d48; }
+
+        /* Fade in animation */
+        .fade-in { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased transition-colors duration-200">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <button onclick="goHome()" class="flex items-center gap-2.5 focus:outline-none group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <circle cx="12" cy="11" r="3"/>
+                    </svg>
+                </div>
+                <div class="text-left leading-tight">
+                    <span class="block text-xl font-extrabold tracking-tight bg-gradient-to-r from-blue-700 to-indigo-600 dark:from-blue-400 dark:to-indigo-400 bg-clip-text text-transparent">METALOTO</span>
+                    <span class="block text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">Spor Toto Sistem</span>
+                </div>
+            </button>
+
+            <!-- Right Actions -->
+            <div class="flex items-center gap-2">
+                <button onclick="goHome()" id="headerHomeBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    Ana Menü
+                </button>
+                <button onclick="toggleDarkMode()" aria-label="Tema Değiştir" class="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-amber-400 transition-colors">
+                    <!-- Moon icon (light mode) -->
+                    <svg id="moonIcon" class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    <!-- Sun icon (dark mode) -->
+                    <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-semibold shadow-xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 max-w-[90vw]">
+        <span id="toastText"></span>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- ================= HOME VIEW ================= -->
+        <section id="homeView" class="fade-in">
+            <div class="mb-6 text-center sm:text-left">
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Algoritma & Formül Seçimi</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">15 maçlık güncel bülten üzerinde kullanmak istediğiniz analiz modülünü seçin.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- 1. Garantili Formül -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#1e293b] dark:border-t-slate-400 p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 text-[#1e293b] dark:text-slate-200 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Garantili Formül</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            Banko, çifte ve kapalı seçimlerinize uygun sistemi seçin. Garanti derecesi, sistemin koşulları ve maç sonuçlarına bağlıdır.
+                        </p>
+                    </div>
+                    <button onclick="openModule('garantili')" class="w-full py-3 rounded-xl bg-[#1e293b] hover:bg-slate-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+
+                <!-- 2. Yapay Zeka Kuponları -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#7c3aed] p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-purple-100 dark:bg-purple-900/30 text-[#7c3aed] dark:text-purple-400 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Yapay Zeka Kuponları</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            Yüzdeleri, risk dengesini ve bütçenizi birlikte analiz eder. Size uygun akıllı kupon şablonları üretir.
+                        </p>
+                    </div>
+                    <button onclick="openModule('yapayzeka')" class="w-full py-3 rounded-xl bg-[#7c3aed] hover:bg-purple-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+
+                <!-- 3. Filtreli Formül -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#0891b2] p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-cyan-100 dark:bg-cyan-900/30 text-[#0891b2] dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Filtreli Formül</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            Beraberlik sayısına veya art arda gelen sonuçlara sınır koyun. Yalnızca seçtiğiniz koşullara uyan kolonları oluşturun.
+                        </p>
+                    </div>
+                    <button onclick="openModule('filtreli')" class="w-full py-3 rounded-xl bg-[#0891b2] hover:bg-cyan-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+
+                <!-- 4. Yüzdesel Algoritma -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#92400e] p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-amber-100 dark:bg-amber-900/30 text-[#92400e] dark:text-amber-400 flex items-center justify-center shrink-0 font-bold text-lg">
+                                %
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Yüzdesel Algoritma</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            Maç olasılıklarını kendi analizlerinize göre yüzdelendirin. Sistem bütçenizi bu dağılıma göre bölsün.
+                        </p>
+                    </div>
+                    <button onclick="openModule('yuzdesel')" class="w-full py-3 rounded-xl bg-[#92400e] hover:bg-amber-900 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+
+                <!-- 5. Düz Oynama -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#2563eb] p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-blue-100 dark:bg-blue-900/30 text-[#2563eb] dark:text-blue-400 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Düz Oynama</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            13 maçta tek, iki maçta ikişer sonuç seçerseniz 4 kolon oluşur. Seçtiğiniz sonuçların tüm kombinasyonları kupona girer.
+                        </p>
+                    </div>
+                    <button onclick="openModule('duz')" class="w-full py-3 rounded-xl bg-[#2563eb] hover:bg-blue-700 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+
+                <!-- 6. Excel'den Yükle -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 border-t-4 border-t-[#15803d] p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-center gap-3 mb-3">
+                            <div class="w-11 h-11 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-[#15803d] dark:text-emerald-400 flex items-center justify-center shrink-0">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                            </div>
+                            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Excel'den Yükle</h2>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-5">
+                            Hazır Excel veya CSV kolonlarınızı içe aktarın. Kuponlarınızı tek ekrandan kaydedip yönetin.
+                        </p>
+                    </div>
+                    <button onclick="openModule('excel')" class="w-full py-3 rounded-xl bg-[#15803d] hover:bg-emerald-800 text-white font-bold text-sm transition-colors flex items-center justify-center gap-1.5 shadow-sm">
+                        Seç <span>→</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= MODULE VIEW ================= -->
+        <section id="moduleView" class="hidden fade-in">
+            <!-- Top Navigation & Module Title Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm">
+                        ← Geri
+                    </button>
+                    <h2 id="moduleTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">Modül</h2>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white dark:bg-slate-800 dark:text-slate-200">
+                    26. Oyun Programı • 15 Maç
+                </span>
+            </div>
+
+            <!-- Module-Specific Controls Container -->
+            <div id="moduleControls" class="mb-5"></div>
+
+            <!-- Bulletin Toolbar (Shown for Garantili, Filtreli, Düz) -->
+            <div id="bulletinToolbar" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 mb-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="transferToFilter()" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                            ⇄ Tercihlerimi Filtreli Formüle Aktar
+                        </button>
+                        <button onclick="selectAllOptions()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors">
+                            ✓ Hepsini Seç
+                        </button>
+                        <button onclick="selectRandomOptions()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors">
+                            ⇄ Rastgele Seç
+                        </button>
+                        <button onclick="clearSelections()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 text-xs font-semibold transition-colors">
+                            🗑 Temizle
+                        </button>
+                    </div>
+                </div>
+                <!-- Live Selection Stats -->
+                <div class="flex flex-wrap items-center gap-3 text-xs font-semibold pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <span class="text-slate-600 dark:text-slate-300">Seçili Maç: <strong id="statMatches" class="text-blue-600 dark:text-blue-400">0/15</strong></span>
+                    <span class="text-slate-600 dark:text-slate-300">Banko: <strong id="statBanko" class="text-emerald-600 dark:text-emerald-400">0</strong></span>
+                    <span class="text-slate-600 dark:text-slate-300">Çifte: <strong id="statCifte" class="text-amber-600 dark:text-amber-400">0</strong></span>
+                    <span class="text-slate-600 dark:text-slate-300">Kapalı: <strong id="statKapali" class="text-purple-600 dark:text-purple-400">0</strong></span>
+                    <span class="ml-auto px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-white">
+                        Toplam Kombinasyon: <strong id="statCombos" class="text-blue-600 dark:text-blue-400">0</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 15-Match Bulletin List -->
+            <div id="bulletinContainer" class="hidden space-y-2.5 mb-6"></div>
+
+            <!-- Percentage Editor List (for Yüzdesel Algoritma) -->
+            <div id="percentageContainer" class="hidden space-y-2.5 mb-6"></div>
+
+            <!-- Action Generate Bar -->
+            <div id="generateBar" class="hidden mb-6">
+                <button id="generateBtn" onclick="runCurrentModule()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm shadow-lg shadow-blue-500/20 transition-all active:scale-[0.99]">
+                    Kolonları Oluştur
+                </button>
+            </div>
+
+            <!-- Results Container -->
+            <div id="resultsContainer" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div>
+                        <h3 class="text-base font-extrabold text-slate-900 dark:text-white" id="resultsTitle">Üretilen Kolonlar</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="resultsSubtitle"></p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="copyColumns()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors">
+                            📋 Kopyala
+                        </button>
+                        <button onclick="exportColumnsCSV()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
+                            ⬇ CSV İndir
+                        </button>
+                    </div>
+                </div>
+                <div id="resultsList" class="overflow-x-auto max-h-[420px] overflow-y-auto"></div>
+            </div>
+
+            <!-- Excel Module Container -->
+            <div id="excelContainer" class="hidden space-y-5">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Excel / CSV Dosyası İçe Aktar</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                        Kolonlarınız <strong>.xlsx, .xls veya .csv</strong> formatında olabilir (Her satırda 15 hücre veya tek hücrede 15 karakterlik <code>1X21112X1X22211</code> dizilimi).
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition-colors shadow-sm">
+                            <span>📂 Dosya Seç</span>
+                            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+                        </label>
+                        <button onclick="downloadSampleCSV()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition-colors">
+                            ⬇ Örnek CSV İndir
+                        </button>
+                        <button onclick="clearSavedExcelCoupons()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 text-sm font-semibold transition-colors">
+                            🗑 Kayıtları Temizle
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Match Result Checker -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white mb-2">Maç Sonucu Kontrolü</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Gerçekleşen 15 maç sonucunu girin (Örn: <code>11X211111X22222</code>) ve kuponlarınızın kaç bildiğini anında görün.</p>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="actualResultsInput" maxlength="15" placeholder="Örn: 111111111X22222" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-mono uppercase tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="checkExcelResults()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold transition-colors">
+                            Sonuçları Kontrol Et
+                        </button>
+                    </div>
+                    <div id="excelCheckSummary" class="hidden mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                </div>
+
+                <!-- Saved Excel Coupons Preview -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Kayıtlı Kuponlar (<span id="savedExcelCount">0</span>)</h3>
+                        <span class="text-[11px] font-medium text-slate-400">Tarayıcıda otomatik saklanır</span>
+                    </div>
+                    <div id="excelTableContainer" class="overflow-x-auto max-h-[380px] overflow-y-auto text-xs">
+                        <p class="text-slate-400 text-center py-6">Henüz yüklenmiş kolon bulunmuyor.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-4 text-center">
+        <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            METALOTO • GitHub Pages Uyumlu Spor Toto Analiz & Formül Sistemi
+        </p>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // Exact 15 matches from the user's screenshots
+        const MATCHES = [
+            { id: 1,  date: "04.01.2027 20:30", home: "GALATASARAY",      away: "KONYASPOR",      p: [83, 11, 6] },
+            { id: 2,  date: "01.01.2027 23:00", home: "LEEDS UNITED",     away: "EVERTON",        p: [63, 21, 16] },
+            { id: 3,  date: "02.01.2027 15:30", home: "BRIGHTON",         away: "MAN. UTD",       p: [51, 27, 22] },
+            { id: 4,  date: "02.01.2027 18:00", home: "BRENTFORD",        away: "CRYSTAL PALACE", p: [60, 26, 14] },
+            { id: 5,  date: "02.01.2027 18:00", home: "SUNDERLAND",       away: "HULL CITY",      p: [53, 28, 19] },
+            { id: 6,  date: "03.01.2027 17:00", home: "CHELSEA",          away: "NEWCASTLE U.",   p: [63, 23, 14] },
+            { id: 7,  date: "03.01.2027 19:30", home: "MAN. CITY",        away: "TOTTENHAM",      p: [77, 15, 8] },
+            { id: 8,  date: "02.01.2027 20:30", home: "REAL SOCIEDAD",    away: "OSASUNA",        p: [75, 17, 8] },
+            { id: 9,  date: "03.01.2027 16:00", home: "VILLARREAL",       away: "SEVILLA",        p: [49, 34, 17] },
+            { id: 10, date: "03.01.2027 20:30", home: "MALAGA CF",        away: "ELCHE",          p: [32, 43, 25] },
+            { id: 11, date: "03.01.2027 20:30", home: "SANTANDER",        away: "ATHLETIC BILB.", p: [11, 23, 66] },
+            { id: 12, date: "02.01.2027 17:00", home: "FIORENTINA",       away: "LAZIO",          p: [10, 21, 69] },
+            { id: 13, date: "03.01.2027 17:00", home: "UDINESE",          away: "ATALANTA",       p: [13, 28, 59] },
+            { id: 14, date: "03.01.2027 20:00", home: "PARMA",            away: "NAPOLI",         p: [10, 16, 74] },
+            { id: 15, date: "03.01.2027 22:45", home: "BOLOGNA",          away: "JUVENTUS",       p: [12, 26, 62] }
+        ];
+
+        const OPTIONS = ['1', 'X', '2'];
+        const STORAGE_KEY_EXCEL = 'metaloto_excel_coupons_v1';
+
+        // App State
+        let currentModule = null;
+        // User picks per match (default: favorite selected for instant usability)
+        let userPicks = MATCHES.map(m => {
+            const maxIdx = m.p.indexOf(Math.max(...m.p));
+            return [OPTIONS[maxIdx]];
+        });
+        // Custom percentages for Yüzdesel Algoritma
+        let customPcts = MATCHES.map(m => [...m.p]);
+        // Last generated columns
+        let generatedColumns = [];
+        // Saved Excel coupons
+        let excelCoupons = [];
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            // Restore theme
+            if (localStorage.getItem('metaloto_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+            }
+            // Restore Excel coupons
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY_EXCEL);
+                if (saved) excelCoupons = JSON.parse(saved);
+            } catch (e) { console.error(e); }
+        });
+
+        // Theme Toggle
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            html.classList.toggle('dark');
+            localStorage.setItem('metaloto_theme', html.classList.contains('dark') ? 'dark' : 'light');
+        }
+
+        // Toast Helper
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2600);
+        }
+
+        // Navigation
+        function goHome() {
+            currentModule = null;
+            document.getElementById('homeView').classList.remove('hidden');
+            document.getElementById('moduleView').classList.add('hidden');
+            document.getElementById('headerHomeBtn').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openModule(mod) {
+            currentModule = mod;
+            document.getElementById('homeView').classList.add('hidden');
+            document.getElementById('moduleView').classList.remove('hidden');
+            document.getElementById('headerHomeBtn').classList.remove('hidden');
+            document.getElementById('resultsContainer').classList.add('hidden');
+
+            const titles = {
+                garantili: 'Garantili Formül',
+                yapayzeka: 'Yapay Zeka Kuponları',
+                filtreli: 'Filtreli Formül',
+                yuzdesel: 'Yüzdesel Algoritma',
+                duz: 'Düz Oynama',
+                excel: "Excel'den Yükle"
+            };
+            document.getElementById('moduleTitle').textContent = titles[mod] || 'Modül';
+
+            // Reset visibility
+            const toolbar = document.getElementById('bulletinToolbar');
+            const bulletin = document.getElementById('bulletinContainer');
+            const pctEditor = document.getElementById('percentageContainer');
+            const genBar = document.getElementById('generateBar');
+            const excelBox = document.getElementById('excelContainer');
+            const controls = document.getElementById('moduleControls');
+
+            toolbar.classList.add('hidden');
+            bulletin.classList.add('hidden');
+            pctEditor.classList.add('hidden');
+            genBar.classList.add('hidden');
+            excelBox.classList.add('hidden');
+            controls.innerHTML = '';
+
+            if (mod === 'duz') {
+                controls.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                        <div class="text-xs text-slate-600 dark:text-slate-300">
+                            Seçtiğiniz tüm tercihlerin eksiksiz kombinasyonlarını üretir (tarayıcı güvenliği için maks. 1.000 kolon).
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-semibold">
+                            <label for="unitPriceInput" class="text-slate-500 dark:text-slate-400">Kolon Bedeli (TL):</label>
+                            <input type="number" id="unitPriceInput" value="10" min="1" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white font-bold">
+                        </div>
+                    </div>`;
+                toolbar.classList.remove('hidden');
+                bulletin.classList.remove('hidden');
+                genBar.classList.remove('hidden');
+                document.getElementById('generateBtn').textContent = 'Düz Kombinasyonları Oluştur';
+                renderBulletin();
+            } else if (mod === 'garantili') {
+                controls.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">Garanti Hedefi</label>
+                                <select id="guaranteeTarget" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white">
+                                    <option value="14">14 Garantili (1 Hata Toleranslı)</option>
+                                    <option value="13" selected>13 Garantili (2 Hata Toleranslı)</option>
+                                    <option value="12">12 Garantili (3 Hata Toleranslı)</option>
+                                </select>
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                                Seçtiğiniz geniş havuzu Hamming mesafesi indirgeme algoritması ile hedef garantiye göre minimum kolona düşürür.
+                            </div>
+                        </div>
+                    </div>`;
+                toolbar.classList.remove('hidden');
+                bulletin.classList.remove('hidden');
+                genBar.classList.remove('hidden');
+                document.getElementById('generateBtn').textContent = 'Garantili Formül Oluştur';
+                renderBulletin();
+            } else if (mod === 'filtreli') {
+                controls.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Min / Max (1)</label>
+                                <div class="flex gap-1">
+                                    <input type="number" id="fMin1" value="0" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                    <input type="number" id="fMax1" value="10" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Min / Max (X)</label>
+                                <div class="flex gap-1">
+                                    <input type="number" id="fMinX" value="0" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                    <input type="number" id="fMaxX" value="5" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Min / Max (2)</label>
+                                <div class="flex gap-1">
+                                    <input type="number" id="fMin2" value="0" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                    <input type="number" id="fMax2" value="10" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Art Arda Limit</label>
+                                <input type="number" id="fMaxSeq" value="3" min="1" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Maks. Sürpriz (&lt;%20)</label>
+                                <input type="number" id="fMaxSurprise" value="4" min="0" max="15" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                            </div>
+                        </div>
+                    </div>`;
+                toolbar.classList.remove('hidden');
+                bulletin.classList.remove('hidden');
+                genBar.classList.remove('hidden');
+                document.getElementById('generateBtn').textContent = 'Filtreleri Uygula ve Kolonları Oluştur';
+                renderBulletin();
+            } else if (mod === 'yapayzeka') {
+                controls.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Risk Profili</label>
+                                <select id="aiRisk" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white">
+                                    <option value="low">Düşük Risk (Garantici)</option>
+                                    <option value="balanced" selected>Dengeli (Favori + Sürpriz)</option>
+                                    <option value="high">Yüksek Risk (Sürprizci)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">Bütçe (Kolon Sayısı)</label>
+                                <select id="aiBudget" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold text-slate-900 dark:text-white">
+                                    <option value="8">8 Kolon</option>
+                                    <option value="16" selected>16 Kolon</option>
+                                    <option value="32">32 Kolon</option>
+                                    <option value="64">64 Kolon</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>`;
+                genBar.classList.remove('hidden');
+                document.getElementById('generateBtn').textContent = 'Yapay Zeka Kuponlarını Üret';
+            } else if (mod === 'yuzdesel') {
+                controls.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                        <div class="text-xs text-slate-600 dark:text-slate-300">
+                            Her maçın 1-X-2 yüzdelerini düzenleyin. Sistem bütçenizi bu oranlara en yakın şekilde dağıtır.
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-semibold">
+                            <label class="text-slate-500 dark:text-slate-400">Kolon Bütçesi:</label>
+                            <input type="number" id="pctBudget" value="20" min="1" max="200" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold">
+                        </div>
+                    </div>`;
+                pctEditor.classList.remove('hidden');
+                genBar.classList.remove('hidden');
+                document.getElementById('generateBtn').textContent = 'Yüzdesel Dağılımlı Kolonları Oluştur';
+                renderPercentageEditor();
+            } else if (mod === 'excel') {
+                excelBox.classList.remove('hidden');
+                renderExcelTable();
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Helper: Determine pct class (high/mid/low)
+        function getPctClass(pctArr, idx) {
+            const val = pctArr[idx];
+            const sorted = [...pctArr].sort((a, b) => b - a);
+            if (val === sorted[0]) return 'pct-high';
+            if (val === sorted[2]) return 'pct-low';
+            return 'pct-mid';
+        }
+
+        // Render 15-Match Bulletin
+        function renderBulletin() {
+            const container = document.getElementById('bulletinContainer');
+            container.innerHTML = MATCHES.map((m, idx) => {
+                const picks = userPicks[idx];
+                return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex items-stretch">
+                    <div class="w-10 sm:w-12 bg-slate-900 dark:bg-slate-800 text-white flex flex-col items-center justify-center shrink-0">
+                        <span class="text-sm font-extrabold">${m.id}</span>
+                    </div>
+                    <div class="hidden sm:flex flex-col items-center justify-center px-2 border-r border-slate-100 dark:border-slate-800 text-[10px] font-semibold text-slate-500 dark:text-slate-400 w-24 text-center shrink-0">
+                        <span>${m.date.split(' ')[0]}</span>
+                        <span class="text-slate-800 dark:text-slate-200 font-bold">${m.date.split(' ')[1]}</span>
+                    </div>
+                    <div class="flex-1 p-2.5 sm:p-3 grid grid-cols-3 gap-2">
+                        ${OPTIONS.map((opt, oIdx) => {
+                            const label = opt === '1' ? m.home : (opt === 'X' ? 'X' : m.away);
+                            const isSelected = picks.includes(opt);
+                            const pctCls = getPctClass(m.p, oIdx);
+                            return `
+                            <button onclick="togglePick(${idx}, '${opt}')" class="pick-btn rounded-xl border p-2 text-center flex flex-col items-center justify-between gap-1 ${pctCls} ${isSelected ? 'selected shadow-md ring-2 ring-offset-1 dark:ring-offset-slate-900 ring-current' : ''}">
+                                <span class="text-[10px] sm:text-xs font-extrabold leading-tight line-clamp-1 ${isSelected ? 'text-white' : 'text-slate-800 dark:text-slate-100'}">${label}</span>
+                                <span class="text-[11px] sm:text-xs font-bold">%${m.p[oIdx]}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }).join('');
+            updateBulletinStats();
+        }
+
+        function togglePick(matchIdx, opt) {
+            const arr = userPicks[matchIdx];
+            const pos = arr.indexOf(opt);
+            if (pos > -1) {
+                arr.splice(pos, 1);
+            } else {
+                arr.push(opt);
+            }
+            renderBulletin();
+        }
+
+        function updateBulletinStats() {
+            let selectedMatches = 0, banko = 0, cifte = 0, kapali = 0, combos = 1;
+            userPicks.forEach(p => {
+                if (p.length > 0) {
+                    selectedMatches++;
+                    combos *= p.length;
+                    if (p.length === 1) banko++;
+                    else if (p.length === 2) cifte++;
+                    else if (p.length === 3) kapali++;
+                } else {
+                    combos = 0;
+                }
+            });
+            document.getElementById('statMatches').textContent = `${selectedMatches}/15`;
+            document.getElementById('statBanko').textContent = banko;
+            document.getElementById('statCifte').textContent = cifte;
+            document.getElementById('statKapali').textContent = kapali;
+            document.getElementById('statCombos').textContent = combos.toLocaleString('tr-TR');
+        }
+
+        function selectAllOptions() {
+            userPicks = MATCHES.map(() => ['1', 'X', '2']);
+            renderBulletin();
+            showToast('Tüm maçlarda 1-X-2 seçildi.');
+        }
+
+        function selectRandomOptions() {
+            userPicks = MATCHES.map(m => {
+                const count = Math.random() < 0.65 ? 1 : 2;
+                const shuffled = [...OPTIONS].sort(() => 0.5 - Math.random());
+                return shuffled.slice(0, count);
+            });
+            renderBulletin();
+            showToast('Rastgele tercihler oluşturuldu.');
+        }
+
+        function clearSelections() {
+            userPicks = MATCHES.map(() => []);
+            renderBulletin();
+            showToast('Tüm seçimler temizlendi.');
+        }
+
+        function transferToFilter() {
+            openModule('filtreli');
+            showToast('Tercihleriniz Filtreli Formüle aktarıldı!');
+        }
+
+        // Render Percentage Editor
+        function renderPercentageEditor() {
+            const container = document.getElementById('percentageContainer');
+            container.innerHTML = MATCHES.map((m, idx) => {
+                const [p1, px, p2] = customPcts[idx];
+                const sum = p1 + px + p2;
+                return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 h-7 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-xs font-bold flex items-center justify-center shrink-0">${m.id}</span>
+                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">${m.home} - ${m.away}</div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <label class="flex items-center gap-1 text-[11px] font-bold">1:
+                            <input type="number" min="0" max="100" value="${p1}" onchange="updateCustomPct(${idx}, 0, this.value)" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center">
+                        </label>
+                        <label class="flex items-center gap-1 text-[11px] font-bold">X:
+                            <input type="number" min="0" max="100" value="${px}" onchange="updateCustomPct(${idx}, 1, this.value)" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center">
+                        </label>
+                        <label class="flex items-center gap-1 text-[11px] font-bold">2:
+                            <input type="number" min="0" max="100" value="${p2}" onchange="updateCustomPct(${idx}, 2, this.value)" class="w-14 px-1.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-center">
+                        </label>
+                        <span class="text-[11px] font-bold w-11 text-right ${sum === 100 ? 'text-emerald-600' : 'text-rose-500'}">%${sum}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function updateCustomPct(matchIdx, optIdx, val) {
+            customPcts[matchIdx][optIdx] = Math.max(0, Math.min(100, parseInt(val) || 0));
+            renderPercentageEditor();
+        }
+
+        // Cartesian Product with Safety Cap
+        function cartesianProduct(arrays, cap = 1000) {
+            let results = [''];
+            for (const arr of arrays) {
+                const next = [];
+                for (const prefix of results) {
+                    for (const item of arr) {
+                        next.push(prefix + item);
+                        if (next.length >= cap) return next;
+                    }
+                }
+                results = next;
+            }
+            return results;
+        }
+
+        function validateSelections() {
+            const empty = userPicks.findIndex(p => p.length === 0);
+            if (empty !== -1) {
+                showToast(`Lütfen ${empty + 1}. maç için en az bir tercih seçin.`);
+                return false;
+            }
+            return true;
+        }
+
+        function hammingDistance(a, b) {
+            let d = 0;
+            for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++;
+            return d;
+        }
+
+        // Main Runner for Current Module
+        function runCurrentModule() {
+            if (currentModule === 'duz') {
+                if (!validateSelections()) return;
+                const price = parseFloat(document.getElementById('unitPriceInput')?.value) || 10;
+                const cols = cartesianProduct(userPicks, 1000);
+                generatedColumns = cols;
+                renderResults(
+                    `Düz Oynama (${cols.length} Kolon)`,
+                    `Tahmini Tutar: ${(cols.length * price).toLocaleString('tr-TR')} TL`
+                );
+            } else if (currentModule === 'garantili') {
+                if (!validateSelections()) return;
+                const target = parseInt(document.getElementById('guaranteeTarget').value) || 13;
+                const maxDist = 15 - target;
+                const pool = cartesianProduct(userPicks, 1000);
+                const covered = new Set();
+                const selected = [];
+                for (const cand of pool) {
+                    if (covered.has(cand)) continue;
+                    selected.push(cand);
+                    for (const other of pool) {
+                        if (!covered.has(other) && hammingDistance(cand, other) <= maxDist) {
+                            covered.add(other);
+                        }
+                    }
+                }
+                generatedColumns = selected;
+                renderResults(
+                    `${target} Garantili Formül (${selected.length} Kolon)`,
+                    `${pool.length} kombinasyonluk havuzdan ${selected.length} kolona indirgendi.`
+                );
+            } else if (currentModule === 'filtreli') {
+                if (!validateSelections()) return;
+                const min1 = parseInt(document.getElementById('fMin1').value) || 0;
+                const max1 = parseInt(document.getElementById('fMax1').value) || 15;
+                const minX = parseInt(document.getElementById('fMinX').value) || 0;
+                const maxX = parseInt(document.getElementById('fMaxX').value) || 15;
+                const min2 = parseInt(document.getElementById('fMin2').value) || 0;
+                const max2 = parseInt(document.getElementById('fMax2').value) || 15;
+                const maxSeq = parseInt(document.getElementById('fMaxSeq').value) || 15;
+                const maxSurp = parseInt(document.getElementById('fMaxSurprise').value) || 15;
+
+                const pool = cartesianProduct(userPicks, 1000);
+                const passed = pool.filter(col => {
+                    let c1 = 0, cX = 0, c2 = 0, seq = 1, maxS = 1, surp = 0;
+                    for (let i = 0; i < col.length; i++) {
+                        const ch = col[i];
+                        if (ch === '1') c1++; else if (ch === 'X') cX++; else c2++;
+                        if (i > 0 && col[i] === col[i - 1]) {
+                            seq++;
+                            if (seq > maxS) maxS = seq;
+                        } else seq = 1;
+                        const oIdx = OPTIONS.indexOf(ch);
+                        if (MATCHES[i].p[oIdx] < 20) surp++;
+                    }
+                    return c1 >= min1 && c1 <= max1 &&
+                           cX >= minX && cX <= maxX &&
+                           c2 >= min2 && c2 <= max2 &&
+                           maxS <= maxSeq &&
+                           surp <= maxSurp;
+                });
+                generatedColumns = passed;
+                renderResults(
+                    `Filtreli Formül (${passed.length} Kolon)`,
+                    `${pool.length} kombinasyondan ${passed.length} tanesi filtre koşullarınıza uydu.`
+                );
+            } else if (currentModule === 'yapayzeka') {
+                const risk = document.getElementById('aiRisk').value;
+                const budget = parseInt(document.getElementById('aiBudget').value) || 16;
+                const power = risk === 'low' ? 1.8 : (risk === 'high' ? 0.65 : 1.15);
+                const cols = new Set();
+                let attempts = 0;
+                while (cols.size < budget && attempts < budget * 20) {
+                    attempts++;
+                    let col = '';
+                    for (let i = 0; i < 15; i++) {
+                        const weights = MATCHES[i].p.map(v => Math.pow(Math.max(v, 1), power));
+                        const total = weights.reduce((a, b) => a + b, 0);
+                        let r = Math.random() * total;
+                        for (let j = 0; j < 3; j++) {
+                            r -= weights[j];
+                            if (r <= 0) { col += OPTIONS[j]; break; }
+                        }
+                    }
+                    cols.add(col);
+                }
+                generatedColumns = Array.from(cols);
+                renderResults(
+                    `Yapay Zeka Kuponları (${generatedColumns.length} Kolon)`,
+                    `Risk Profili: ${risk === 'low' ? 'Garantici' : (risk === 'high' ? 'Sürprizci' : 'Dengeli')}`
+                );
+            } else if (currentModule === 'yuzdesel') {
+                const budget = Math.max(1, Math.min(200, parseInt(document.getElementById('pctBudget').value) || 20));
+                const cols = [];
+                // Proportional allocation per match, then shuffle
+                const matrix = MATCHES.map((_, i) => {
+                    const [p1, px, p2] = customPcts[i];
+                    const total = p1 + px + p2 || 100;
+                    let n1 = Math.round((p1 / total) * budget);
+                    let nx = Math.round((px / total) * budget);
+                    let n2 = budget - n1 - nx;
+                    if (n2 < 0) { nx += n2; n2 = 0; }
+                    const arr = [
+                        ...Array(Math.max(0, n1)).fill('1'),
+                        ...Array(Math.max(0, nx)).fill('X'),
+                        ...Array(Math.max(0, n2)).fill('2')
+                    ];
+                    while (arr.length < budget) arr.push('1');
+                    return arr.sort(() => 0.5 - Math.random());
+                });
+                for (let c = 0; c < budget; c++) {
+                    cols.push(matrix.map(row => row[c]).join(''));
+                }
+                generatedColumns = cols;
+                renderResults(
+                    `Yüzdesel Algoritma (${cols.length} Kolon)`,
+                    `Belirlediğiniz hedef yüzdelere göre orantılı dağıtım yapıldı.`
+                );
+            }
+        }
+
+        // Render Generated Columns Table
+        function renderResults(title, subtitle) {
+            const box = document.getElementById('resultsContainer');
+            box.classList.remove('hidden');
+            document.getElementById('resultsTitle').textContent = title;
+            document.getElementById('resultsSubtitle').textContent = subtitle;
+
+            const list = document.getElementById('resultsList');
+            if (generatedColumns.length === 0) {
+                list.innerHTML = `<p class="text-sm text-center text-slate-500 py-8">Belirlediğiniz kriterlere uyan kolon bulunamadı.</p>`;
+                return;
+            }
+            const headers = Array.from({ length: 15 }, (_, i) => `<th class="px-1.5 py-2 text-center">${i + 1}</th>`).join('');
+            const rows = generatedColumns.map((col, idx) => `
+                <tr class="border-t border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="px-2 py-1.5 font-bold text-slate-400">#${idx + 1}</td>
+                    ${col.split('').map(ch => `<td class="px-1.5 py-1.5 text-center font-mono font-bold ${ch === 'X' ? 'text-amber-600 dark:text-amber-400' : (ch === '2' ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400')}">${ch}</td>`).join('')}
+                </tr>`).join('');
+            list.innerHTML = `
+                <table class="w-full text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
+                        <tr><th class="px-2 py-2 text-left">No</th>${headers}</tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        // Copy Columns (using document.execCommand for iframe compatibility)
+        function copyColumns() {
+            if (generatedColumns.length === 0) return;
+            const text = generatedColumns.join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast(`${generatedColumns.length} kolon panoya kopyalandı!`);
+        }
+
+        // Export Columns to CSV
+        function exportColumnsCSV() {
+            if (generatedColumns.length === 0) return;
+            const header = Array.from({ length: 15 }, (_, i) => `M${i + 1}`).join(',') + '\n';
+            const body = generatedColumns.map(c => c.split('').join(',')).join('\n');
+            const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `metaloto_${currentModule}_kolonlar.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ================= EXCEL MODULE =================
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+                    const parsed = [];
+                    rows.forEach(row => {
+                        if (!row || row.length === 0) return;
+                        if (row.length >= 15) {
+                            const str = row.slice(0, 15).map(v => String(v).trim().toUpperCase().replace('0', 'X')).join('');
+                            if (/^[1X2]{15}$/.test(str)) parsed.push(str);
+                        } else {
+                            const str = String(row[0]).trim().toUpperCase().replace(/0/g, 'X').replace(/[^1X2]/g, '');
+                            if (str.length === 15) parsed.push(str);
+                        }
+                    });
+                    if (parsed.length === 0) {
+                        showToast('Dosyada geçerli 15 maçlık kolon bulunamadı.');
+                        return;
+                    }
+                    excelCoupons = [...excelCoupons, ...parsed];
+                    localStorage.setItem(STORAGE_KEY_EXCEL, JSON.stringify(excelCoupons));
+                    renderExcelTable();
+                    showToast(`${parsed.length} kolon başarıyla yüklendi ve kaydedildi!`);
+                } catch (err) {
+                    showToast('Dosya okunurken hata oluştu.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function downloadSampleCSV() {
+            const sample = [
+                'M1,M2,M3,M4,M5,M6,M7,M8,M9,M10,M11,M12,M13,M14,M15',
+                '1,1,1,1,1,1,1,1,1,X,2,2,2,2,2',
+                '1,1,X,1,1,1,1,1,X,1,2,2,2,2,2',
+                '1,X,2,1,1,1,1,1,1,X,2,2,X,2,2'
+            ].join('\n');
+            const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'metaloto_ornek_kuponlar.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function clearSavedExcelCoupons() {
+            excelCoupons = [];
+            localStorage.removeItem(STORAGE_KEY_EXCEL);
+            document.getElementById('excelCheckSummary').classList.add('hidden');
+            renderExcelTable();
+            showToast('Kayıtlı kuponlar temizlendi.');
+        }
+
+        function renderExcelTable(actual = '') {
+            document.getElementById('savedExcelCount').textContent = excelCoupons.length;
+            const container = document.getElementById('excelTableContainer');
+            if (excelCoupons.length === 0) {
+                container.innerHTML = `<p class="text-slate-400 text-center py-6">Henüz yüklenmiş kolon bulunmuyor.</p>`;
+                return;
+            }
+            const headers = Array.from({ length: 15 }, (_, i) => `<th class="px-1.5 py-2 text-center">${i + 1}</th>`).join('');
+            const rows = excelCoupons.map((col, idx) => {
+                let hits = 0;
+                const cells = col.split('').map((ch, i) => {
+                    const matched = actual && actual[i] === ch;
+                    if (matched) hits++;
+                    return `<td class="px-1.5 py-1.5 text-center font-mono font-bold ${matched ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 rounded' : ''}">${ch}</td>`;
+                }).join('');
+                return `<tr class="border-t border-slate-100 dark:border-slate-800">
+                    <td class="px-2 py-1.5 font-bold text-slate-400">#${idx + 1}</td>
+                    ${cells}
+                    ${actual ? `<td class="px-2 py-1.5 text-center font-extrabold text-blue-600 dark:text-blue-400">${hits}</td>` : ''}
+                </tr>`;
+            }).join('');
+            container.innerHTML = `
+                <table class="w-full text-xs">
+                    <thead class="bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
+                        <tr><th class="px-2 py-2 text-left">No</th>${headers}${actual ? '<th class="px-2 py-2 text-center">Bilen</th>' : ''}</tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>`;
+        }
+
+        function checkExcelResults() {
+            const raw = document.getElementById('actualResultsInput').value.trim().toUpperCase().replace(/0/g, 'X');
+            if (!/^[1X2]{15}$/.test(raw)) {
+                showToast('Lütfen tam 15 adet 1, X veya 2 girin.');
+                return;
+            }
+            if (excelCoupons.length === 0) {
+                showToast('Önce Excel veya CSV kupon yükleyin.');
+                return;
+            }
+            const counts = { 12: 0, 13: 0, 14: 0, 15: 0 };
+            excelCoupons.forEach(col => {
+                let h = 0;
+                for (let i = 0; i < 15; i++) if (col[i] === raw[i]) h++;
+                if (counts[h] !== undefined) counts[h]++;
+            });
+            const box = document.getElementById('excelCheckSummary');
+            box.classList.remove('hidden');
+            box.innerHTML = [15, 14, 13, 12].map(k => `
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3 text-center border border-slate-200 dark:border-slate-700">
+                    <div class="text-xs font-bold text-slate-500 dark:text-slate-400">${k} Bilen</div>
+                    <div class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400">${counts[k]}</div>
+                </div>`).join('');
+            renderExcelTable(raw);
+            showToast('Sonuç kontrolü tamamlandı!');
+        }
+    </script>
+</body>
+</html>
+```
